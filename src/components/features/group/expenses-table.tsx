@@ -14,7 +14,7 @@ export function ExpensesTable({
   groupId: string;
 }) {
   return (
-    <ul className="divide-y rounded-lg border">
+    <ul className="bg-card text-card-foreground divide-y rounded-lg border">
       {data.map((expense) => (
         <li className="flex items-center gap-1 p-2" key={expense.id}>
           <Link
@@ -23,7 +23,7 @@ export function ExpensesTable({
           >
             <Image
               alt=""
-              className="size-9 rounded object-cover"
+              className="size-9 rounded-lg object-cover sm:size-11"
               height={36}
               src={displayReceipt(expense.image_url) || "/receipt-text.svg"}
               width={36}

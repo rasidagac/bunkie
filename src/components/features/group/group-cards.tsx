@@ -13,7 +13,7 @@ export function GroupCards({ groups }: { groups: Group[] }) {
           href={`/groups/${group.id}`}
           key={group.id}
         >
-          <Card className="h-full transition-shadow hover:shadow-md">
+          <Card className="hover:border-ring/50 h-full transition-colors">
             <CardHeader>
               <CardTitle className="text-xl break-words">
                 {group.name}

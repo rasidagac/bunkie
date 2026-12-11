@@ -32,7 +32,7 @@ export async function DebtsList({ groupId }: { groupId: string }) {
   return (
     <div className="mx-auto max-h-[45vh] w-full max-w-2xl space-y-5 overflow-auto px-4">
       {debts.length ? (
-        <ul className="divide-y text-sm">
+        <ul className="bg-card divide-y rounded-lg border px-3 text-sm">
           {debts.map(({ cents, currency, from, to }) => (
             <li className="space-y-2 py-2" key={`${currency}-${from}-${to}`}>
               <div className="flex justify-between gap-3">
@@ -67,7 +67,7 @@ export async function DebtsList({ groupId }: { groupId: string }) {
       {result.payments.length > 0 && (
         <section className="space-y-2">
           <h3 className="text-sm font-semibold">Recent payments</h3>
-          <ul className="divide-y text-sm">
+          <ul className="bg-card divide-y rounded-lg border px-3 text-sm">
             {result.payments.map((payment) => (
               <li className="flex justify-between gap-3 py-2" key={payment.id}>
                 <span>

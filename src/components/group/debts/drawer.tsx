@@ -23,15 +23,15 @@ export function DebtsDrawer({ children }: { children: ReactNode }) {
           <Eye className="h-4 w-4" /> View Debts
         </Button>
       </DrawerTrigger>
-      <DrawerContent>
-        <DrawerHeader>
+      <DrawerContent className="bg-card text-card-foreground">
+        <DrawerHeader className="mx-auto w-full max-w-2xl px-4 sm:px-6">
           <DrawerTitle>Debts</DrawerTitle>
           <DrawerDescription>
             View balances and record payments already made.
           </DrawerDescription>
         </DrawerHeader>
         {children}
-        <DrawerFooter>
+        <DrawerFooter className="mx-auto w-full max-w-2xl px-4 sm:items-end sm:px-6">
           <DrawerClose asChild>
             <Button variant="outline">Close</Button>
           </DrawerClose>

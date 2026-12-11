@@ -8,7 +8,7 @@ export function GroupHeader({
   groupName: string;
 }) {
   return (
-    <div className="space-y-2">
+    <div className="bg-card text-card-foreground flex flex-wrap items-center justify-between gap-3 rounded-xl border p-4 sm:p-5">
       <h1 className="text-2xl font-bold break-words">{groupName}</h1>
       <div className="flex flex-wrap items-center gap-2 text-sm">
         <span>Invite code</span>
