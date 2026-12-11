@@ -1,34 +1,43 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Bunkie
 
-## Getting Started
+Bunkie is a shared household expense tracker. Housemates join with an invite code, record expenses with equal splits, and log payments they make to settle balances. TRY, USD, and EUR balances are tracked independently.
 
-First, run the development server:
+## Run locally
 
-```bash
-pnpm dev
-# or
-npm run dev
-# or
-bun dev
+You need Node.js 22 or newer, pnpm 10.23.0, Docker, and Supabase CLI 2.76.12 on your PATH. Install the standalone CLI from the [Supabase v2.76.12 release](https://github.com/supabase/cli/releases/tag/v2.76.12).
+
+```sh
+pnpm install --frozen-lockfile
+supabase start
+cp -n .env.example .env.local
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` in `.env.local` from the Project URL and Publishable key shown by `supabase status`. Then run `pnpm dev`, open [Bunkie](http://localhost:3000), and confirm email sign-ups through [the local inbox](http://localhost:54324).
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+Receipt uploads require a Vercel Blob read-write token in `BLOB_READ_WRITE_TOKEN`. Receipts use public Blob URLs, so anyone with a receipt URL can view the image. GitHub sign-in requires enabling the GitHub provider in Supabase Auth. Add the app's `/auth/callback` URL to the Auth redirect allowlist.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Verify changes
 
-## Learn More
+```sh
+pnpm lint
+pnpm typecheck
+pnpm test
+pnpm test:db
+pnpm build
+pnpm exec playwright install --with-deps chromium
+CI=true pnpm test:e2e
+```
 
-To learn more about Next.js, take a look at the following resources:
+Database tests use the local stack. With `CI=true`, Playwright serves the production build on port 3100 and uses the local inbox to verify real sign-up emails. Run the build and browser tests with local Supabase values in `.env.local` or exported in the shell. Set `PLAYWRIGHT_INBOX_URL` if the local stack uses a custom Mailpit port. Run `pnpm update-types` with `PROJECT_REF` unset after applying schema changes locally to regenerate the checked-in public types.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Database setup for deployment
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+Link the intended Supabase project with `supabase link --project-ref <project-ref>` before running migration commands. For an empty project, run `supabase db push --dry-run` and check that it lists both migrations before applying them with `supabase db push`.
 
-## Deploy on Vercel
+For an existing Bunkie database, verify on a staging copy first. Compare the legacy schema and migration history with `supabase/migrations/20260424000000_baseline.sql` and `supabase migration list`. If the legacy schema is already present and the baseline is missing from the remote history, record it with `supabase migration repair 20260424000000 --status applied`. Run `supabase db push --dry-run` and check that it lists only `20260425000000_complete_ledger.sql` before applying it with `supabase db push`. Coordinate the migration with the app deployment because it replaces the permissions used by the earlier app.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+Configure the deployment's `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` before building. Set the Supabase Auth Site URL to the deployed app's origin and allow that origin's `/auth/callback` URL.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+The ledger migration keeps one membership per user and house. It preserves existing invite codes and recorded expense shares. Shares are recalculated only when an eligible equal expense is edited.
+
+The app creates equal splits, with leftover cents assigned by participant ID so the preview matches the stored shares. Existing custom and percentage splits remain visible. A housemate can edit or delete expenses they paid for. Recording a payment updates the ledger after money has been sent separately.

@@ -1,0 +1,48 @@
+name: Verify Bunkie
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - uses: supabase/setup-cli@v3
+        with:
+          version: 2.76.12
+      - run: pnpm lint
+      - run: pnpm typecheck
+      - run: pnpm test
+      - run: supabase start -x studio,postgres-meta,imgproxy,realtime,logflare,vector,edge-runtime,supavisor,storage-api
+      - name: Configure local Supabase
+        run: |
+          status=$(supabase status -o env)
+          api_url=$(printf '%s\n' "$status" | sed -n 's/^API_URL="\(.*\)"$/\1/p')
+          publishable_key=$(printf '%s\n' "$status" | sed -n 's/^PUBLISHABLE_KEY="\(.*\)"$/\1/p')
+          inbox_url=$(printf '%s\n' "$status" | sed -n 's/^MAILPIT_URL="\(.*\)"$/\1/p')
+          if [ -z "$api_url" ] || [ -z "$publishable_key" ] || [ -z "$inbox_url" ]; then
+            echo "::error::Supabase status did not provide the API URL, publishable key, and Mailpit URL."
+            exit 1
+          fi
+          {
+            printf 'NEXT_PUBLIC_SUPABASE_URL=%s\n' "$api_url"
+            printf 'NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=%s\n' "$publishable_key"
+            printf 'PLAYWRIGHT_INBOX_URL=%s\n' "$inbox_url"
+          } >> "$GITHUB_ENV"
+      - run: pnpm test:db
+      - run: pnpm update-types && git diff --exit-code -- src/database.types.ts
+      - run: pnpm build
+      - run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm test:e2e
