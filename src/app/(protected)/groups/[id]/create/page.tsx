@@ -3,10 +3,11 @@ import {
   BreadcrumbLink,
   BreadcrumbSeparator,
 } from "@ui/breadcrumb";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 
-import { getCurrentUser } from "@/actions/auth/getCurrentUser";
 import { getById } from "@/actions/groups/getById";
+import { getMembers } from "@/actions/groups/getMembers";
 import { CreatePage } from "@/components/expense/create-page";
 import { BreadcrumbWrapper } from "@/components/layout";
 
@@ -15,27 +16,22 @@ export default async function CreateExpensePage({
 }: {
   params: Promise<{ id: string }>;
 }) {
-  const { id: groupId } = await params;
-  const { data: group, error } = await getById(groupId);
-
-  if (error) {
-    return notFound();
-  }
-
-  const user = await getCurrentUser();
+  const { id } = await params;
+  const group = await getById(id);
+  if (!group) notFound();
 
   return (
-    <>
+    <div className="space-y-4">
       <BreadcrumbWrapper>
         <BreadcrumbSeparator />
         <BreadcrumbItem>
-          <BreadcrumbLink href={`/groups/${groupId}`}>
-            {group.name}
+          <BreadcrumbLink asChild>
+            <Link href={`/groups/${id}`}>{group.name}</Link>
           </BreadcrumbLink>
         </BreadcrumbItem>
-        <BreadcrumbSeparator />
       </BreadcrumbWrapper>
-      <CreatePage groupId={groupId} userId={user.id} />
-    </>
+      <h1 className="text-xl font-semibold">Create expense</h1>
+      <CreatePage groupId={id} participants={await getMembers(id)} />
+    </div>
   );
 }

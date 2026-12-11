@@ -1,47 +1,53 @@
+"use client";
+
 import { Button } from "@ui/button";
 import {
-  Drawer,
-  DrawerContent,
-  DrawerDescription,
-  DrawerHeader,
-  DrawerTitle,
-  DrawerTrigger,
-} from "@ui/drawer";
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@ui/dropdown-menu";
 import { ChevronDown } from "lucide-react";
-import { toast } from "sonner";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
 
-import { getCurrentGroup } from "@/actions/groups/getCurrentGroup";
-import { getUserGroups } from "@/actions/groups/getUserGroups";
+import type { Group } from "@/types/groups";
 
-import { GroupList } from "./group-list";
-
-export async function GroupSwitcher() {
-  const { data: currentGroup } = await getCurrentGroup();
-
-  const { data: groups, error } = await getUserGroups();
-
-  if (error) {
-    toast.error("Error while fetching groups, please try again later.");
-    return null;
-  }
+export function GroupSwitcher({ groups }: { groups: Group[] }) {
+  const pathname = usePathname();
+  const match = groups.find(
+    ({ id }) =>
+      pathname === `/groups/${id}` || pathname.startsWith(`/groups/${id}/`),
+  );
 
   return (
-    <Drawer autoFocus>
-      <DrawerTrigger asChild>
-        <Button className="justify-start" variant="outline">
-          {currentGroup ? currentGroup.name : "Select group"}
-          <ChevronDown className="ml-2 h-4 w-4" />
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button className="max-w-48" variant="outline">
+          <span className="truncate">{match?.name ?? "My houses"}</span>
+          <ChevronDown />
         </Button>
-      </DrawerTrigger>
-      <DrawerContent>
-        <DrawerHeader className="px-4 py-0 text-left">
-          <DrawerTitle>Select group</DrawerTitle>
-          <DrawerDescription>Select a group to continue.</DrawerDescription>
-        </DrawerHeader>
-        <div className="mt-4 border-t">
-          <GroupList data={groups} />
-        </div>
-      </DrawerContent>
-    </Drawer>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent
+        align="start"
+        className="max-h-80 min-w-48 overflow-auto"
+      >
+        <DropdownMenuItem asChild>
+          <Link href="/groups">All houses</Link>
+        </DropdownMenuItem>
+        {groups.length > 0 && <DropdownMenuSeparator />}
+        {groups.map((group) => (
+          <DropdownMenuItem asChild key={group.id}>
+            <Link
+              aria-current={match?.id === group.id ? "page" : undefined}
+              href={`/groups/${group.id}`}
+            >
+              {group.name}
+            </Link>
+          </DropdownMenuItem>
+        ))}
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }

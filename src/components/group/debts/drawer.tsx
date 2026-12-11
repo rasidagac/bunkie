@@ -1,3 +1,7 @@
+"use client";
+
+import type { ReactNode } from "react";
+
 import { Button } from "@ui/button";
 import {
   Drawer,
@@ -11,15 +15,7 @@ import {
 } from "@ui/drawer";
 import { Eye } from "lucide-react";
 
-import type { Group } from "@/types/groups";
-
-import { DebtsList } from "./list";
-
-interface DebtsDrawerProps {
-  groupId: Group["id"];
-}
-
-export function DebtsDrawer({ groupId }: DebtsDrawerProps) {
+export function DebtsDrawer({ children }: { children: ReactNode }) {
   return (
     <Drawer autoFocus>
       <DrawerTrigger asChild>
@@ -31,10 +27,10 @@ export function DebtsDrawer({ groupId }: DebtsDrawerProps) {
         <DrawerHeader>
           <DrawerTitle>Debts</DrawerTitle>
           <DrawerDescription>
-            View your current debts in this house
+            View balances and record payments already made.
           </DrawerDescription>
         </DrawerHeader>
-        <DebtsList groupId={groupId} />
+        {children}
         <DrawerFooter>
           <DrawerClose asChild>
             <Button variant="outline">Close</Button>

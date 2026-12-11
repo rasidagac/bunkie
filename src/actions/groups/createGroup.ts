@@ -1,44 +1,33 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
+import { getCurrentUser } from "@/actions/auth/getCurrentUser";
+import { createHouseSchema } from "@/schema/group";
 import { createClient } from "@/utils/supabase/server";
 
-export type CreateGroupState = { error: string } | null;
+export async function createGroup(values: { title: string }) {
+  const input = createHouseSchema.safeParse(values);
+  if (!input.success) return { error: "Enter a valid house name." };
 
-export async function createGroup(
-  _prevState: CreateGroupState,
-  formData: FormData,
-): Promise<CreateGroupState> {
-  const title = formData.get("title") as string;
-
+  await getCurrentUser();
   const supabase = await createClient();
-
-  const { data } = await supabase.auth.getUser();
-
-  const { data: group, error: groupError } = await supabase
-    .from("groups")
-    .insert({
-      name: title,
-    })
-    .select()
-    .single();
-
-  if (groupError) {
-    console.error(groupError);
-    return { error: "Failed to create group. Please try again." };
-  }
-
-  const { error: membershipError } = await supabase.from("memberships").insert({
-    group_id: group.id,
-    user_id: data.user?.id,
+  const { data, error } = await supabase.rpc("create_house", {
+    house_name: input.data.title,
   });
 
-  if (membershipError) {
-    console.error(membershipError);
-    await supabase.from("groups").delete().eq("id", group.id);
-    return { error: "Failed to create group. Please try again." };
+  if (error) {
+    console.error(error);
+    return error.code
+      ? { error: "Failed to create the house. Please try again." }
+      : {
+          error:
+            "Could not confirm the save. Check My Groups before creating the house again.",
+          uncertain: true,
+        };
   }
 
-  redirect(`/groups/${group.id}`);
+  revalidatePath("/(protected)", "layout");
+  redirect(`/groups/${data}`);
 }

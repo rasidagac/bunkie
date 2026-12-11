@@ -1,88 +1,37 @@
 import { Button } from "@ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "@ui/dialog";
 import { Separator } from "@ui/separator";
-import { Plus, Users } from "lucide-react";
+import { Plus } from "lucide-react";
 import Link from "next/link";
 
+import { getUserGroups } from "@/actions/groups/getUserGroups";
 import { GroupCards } from "@/components/features/group/group-cards";
-import JoinHouseForm from "@/components/features/group/join-house-form";
-import { createClient } from "@/utils/supabase/server";
+import { JoinHouseDialog } from "@/components/features/group/join-house-dialog";
 
 export default async function DashboardPage() {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  const { data: groups } = await supabase
-    .from("memberships")
-    .select(
-      `
-      groups:groups(*),
-      all_users:groups(
-      memberships(
-        profiles(*)
-      )
-    )
-  `,
-    )
-    .eq("user_id", user!.id);
-
-  function renderGroups() {
-    if (!groups?.length) {
-      return (
-        <div className="flex flex-col items-center rounded-lg border-2 border-dashed p-6">
-          <h1 className="text-xl font-bold">No Group</h1>
-          <Separator className="my-2 w-1/3" />
-          <p className="text-sm">You are not a member of any group.</p>
-          <p className="text-sm">
-            Join a group or create a new one to get started.
-          </p>
-        </div>
-      );
-    } else {
-      return <GroupCards groupsData={groups} />;
-    }
-  }
+  const groups = await getUserGroups();
 
   return (
     <div>
       <div className="flex items-center justify-between">
         <h1 className="text-2xl font-bold">My Groups</h1>
         <div className="flex items-center gap-2">
-          <Link href="/groups/create">
-            <Button className="rounded-full" size="sm" variant="outline">
+          <Button asChild className="rounded-full" size="sm" variant="outline">
+            <Link href="/groups/create">
               <Plus /> Create
-            </Button>
-          </Link>
+            </Link>
+          </Button>
           <Separator className="h-4" orientation="vertical" />
-          <Dialog>
-            <DialogTrigger asChild>
-              <Button className="rounded-full" size="sm" variant="outline">
-                <Users /> Join
-              </Button>
-            </DialogTrigger>
-            <DialogContent className="max-w-sm rounded-md">
-              <DialogHeader>
-                <DialogTitle>Join a house</DialogTitle>
-                <DialogDescription>
-                  To join a house, you need the house code.
-                </DialogDescription>
-              </DialogHeader>
-              <JoinHouseForm />
-            </DialogContent>
-          </Dialog>
+          <JoinHouseDialog />
         </div>
       </div>
       <Separator className="my-2 w-1/3" />
-      {renderGroups()}
+      {groups.length ? (
+        <GroupCards groups={groups} />
+      ) : (
+        <p className="rounded-lg border-2 border-dashed p-6 text-center text-sm">
+          Create a house or join with an invite code to get started.
+        </p>
+      )}
     </div>
   );
 }

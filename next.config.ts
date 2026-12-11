@@ -1,15 +1,11 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  experimental: { serverActions: { bodySizeLimit: "4mb" } },
   images: {
     remotePatterns: [
       {
-        hostname: "42zkrqfpvlu9uaa6.public.blob.vercel-storage.com",
-        port: "",
-        protocol: "https",
-      },
-      {
-        hostname: "picsum.photos",
+        hostname: "*.public.blob.vercel-storage.com",
         port: "",
         protocol: "https",
       },

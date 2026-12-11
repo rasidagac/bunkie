@@ -3,8 +3,8 @@
 import type { ButtonProps } from "@ui/button";
 
 import { Button } from "@ui/button";
-import { Check, Copy, Loader2 } from "lucide-react";
-import { useState } from "react";
+import { Copy } from "lucide-react";
+import { toast } from "sonner";
 
 interface CopyToClipboardProps extends ButtonProps {
   label: string;
@@ -12,45 +12,22 @@ interface CopyToClipboardProps extends ButtonProps {
 }
 
 export default function CopyToClipboard({
-  className,
   label,
   textToCopy,
   ...props
 }: CopyToClipboardProps) {
-  const [copied, setCopied] = useState(false);
-  const [disabled, setDisabled] = useState(false);
-
-  async function handleClick() {
-    setDisabled(true);
-
+  async function copy() {
     try {
       await navigator.clipboard.writeText(textToCopy);
-      setTimeout(() => {
-        setDisabled(false);
-        setCopied(true);
-        setTimeout(() => setCopied(false), 1000);
-      }, 1000);
-    } catch (error) {
-      console.error(error);
+      toast.success("Invite code copied");
+    } catch {
+      toast.error("Could not copy the invite code.");
     }
   }
 
-  const icon = disabled ? (
-    <Loader2 className="h-4 w-4 animate-spin" />
-  ) : copied ? (
-    <Check />
-  ) : (
-    <Copy />
-  );
-
   return (
-    <Button
-      className={className}
-      disabled={disabled}
-      onClick={handleClick}
-      {...props}
-    >
-      {icon} {label}
+    <Button {...props} onClick={copy}>
+      <Copy /> {label}
     </Button>
   );
 }

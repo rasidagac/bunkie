@@ -1,40 +1,28 @@
 "use server";
+
+import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
+import { getCurrentUser } from "@/actions/auth/getCurrentUser";
+import { joinHouseSchema } from "@/schema/group";
 import { createClient } from "@/utils/supabase/server";
 
-export async function joinGroup(
-  _prevState: { error: string },
-  formData: FormData,
-) {
+export async function joinGroup(values: { code: string }) {
+  const input = joinHouseSchema.safeParse(values);
+  if (!input.success) return { error: "Enter a valid invite code." };
+
+  await getCurrentUser();
   const supabase = await createClient();
-  const code = formData.get("code") as string;
-  const { data: group } = await supabase
-    .from("groups")
-    .select()
-    .eq("code", code)
-    .single();
-
-  if (!group) {
-    return { error: "House not found" };
-  }
-
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  if (!user) {
-    return { error: "User not found" };
-  }
-
-  const { error: groupUserError } = await supabase.from("memberships").insert({
-    group_id: group.id,
-    user_id: user.id,
+  const { data, error } = await supabase.rpc("join_house", {
+    invite_code: input.data.code,
   });
 
-  if (groupUserError) {
-    return { error: "Failed to join house" };
+  if (error) {
+    console.error(error);
+    return { error: "Failed to join the house. Please try again." };
   }
+  if (!data) return { error: "No house matches that invite code." };
 
-  redirect(`/groups/${group.id}`);
+  revalidatePath("/(protected)", "layout");
+  redirect(`/groups/${data}`);
 }

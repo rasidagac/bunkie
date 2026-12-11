@@ -6,7 +6,7 @@ import {
   CardTitle,
 } from "@ui/card";
 
-import CreateHouseForm from "@/components/features/group/create-house-form";
+import { HouseForm } from "@/components/features/group/house-form";
 
 export default function CreateGroupPage() {
   return (
@@ -16,7 +16,7 @@ export default function CreateGroupPage() {
         <CardDescription>Create a new house to get started.</CardDescription>
       </CardHeader>
       <CardContent>
-        <CreateHouseForm />
+        <HouseForm mode="create" />
       </CardContent>
     </Card>
   );

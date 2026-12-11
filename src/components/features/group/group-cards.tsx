@@ -1,63 +1,30 @@
-"use client";
-
-import { Avatar, AvatarFallback, AvatarImage } from "@ui/avatar";
-import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@ui/card";
+import { Card, CardFooter, CardHeader, CardTitle } from "@ui/card";
 import { ChevronRight } from "lucide-react";
-import { useRouter } from "next/navigation";
+import Link from "next/link";
 
-import type { Tables } from "@/types/supabase";
+import type { Group } from "@/types/groups";
 
-import { setCurrentGroup } from "@/actions/groups/setCurrentGroup";
-
-interface GroupCardsProps {
-  groupsData: GroupsData;
-}
-
-type GroupsData = {
-  all_users: {
-    memberships: Array<{
-      profiles: null | Tables<"profiles">;
-    }> | null;
-  } | null;
-  groups: null | Tables<"groups">;
-}[];
-
-export function GroupCards({ groupsData }: GroupCardsProps) {
-  const router = useRouter();
-
-  async function handleCardClick(group: Tables<"groups">) {
-    await setCurrentGroup(group.id);
-    router.push(`/groups/${group.id}`);
-  }
-
-  return groupsData.map(({ all_users, groups }) => (
-    <Card
-      className="mb-4 cursor-pointer transition-shadow hover:shadow-md"
-      key={groups?.id}
-      onClick={() => handleCardClick(groups!)}
-    >
-      <CardHeader>
-        <CardTitle className="text-xl">{groups?.name}</CardTitle>
-      </CardHeader>
-      <CardContent className="flex gap-2 pb-0">
-        <div className="flex -space-x-5 hover:-space-x-2">
-          {all_users?.memberships?.map(({ profiles }) => (
-            <Avatar
-              className="border-2 drop-shadow-xs transition-all ease-in-out"
-              key={profiles?.id}
-            >
-              <AvatarImage
-                alt={profiles?.username as string}
-                src={profiles?.avatar_url as string}
-              />
-              <AvatarFallback>{profiles?.username?.[0]}</AvatarFallback>
-            </Avatar>
-          ))}
-        </div>
-      </CardContent>
-      <CardFooter className="justify-end text-sm">
-        View House <ChevronRight />
-      </CardFooter>
-    </Card>
-  ));
+export function GroupCards({ groups }: { groups: Group[] }) {
+  return (
+    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      {groups.map((group) => (
+        <Link
+          className="focus-visible:outline-ring rounded-xl focus-visible:outline-2"
+          href={`/groups/${group.id}`}
+          key={group.id}
+        >
+          <Card className="h-full transition-shadow hover:shadow-md">
+            <CardHeader>
+              <CardTitle className="text-xl break-words">
+                {group.name}
+              </CardTitle>
+            </CardHeader>
+            <CardFooter className="justify-end gap-1 text-sm">
+              View house <ChevronRight className="size-4" />
+            </CardFooter>
+          </Card>
+        </Link>
+      ))}
+    </div>
+  );
 }

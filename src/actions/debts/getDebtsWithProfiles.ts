@@ -2,46 +2,35 @@
 
 import { cache } from "react";
 
+import { getById } from "@/actions/groups/getById";
 import { createClient } from "@/utils/supabase/server";
 
 export const getDebtsWithProfiles = cache(async (groupId: string) => {
+  if (!(await getById(groupId))) return null;
+
   const supabase = await createClient();
+  const [balances, payments] = await Promise.all([
+    supabase
+      .from("group_currency_balances")
+      .select("balance, currency, user_id", { count: "exact" })
+      .eq("group_id", groupId)
+      .neq("balance", 0)
+      .order("currency")
+      .order("user_id"),
+    supabase
+      .from("payments")
+      .select("id, amount, currency, payer_id, receiver_id")
+      .eq("group_id", groupId)
+      .order("created_at", { ascending: false })
+      .order("id", { ascending: false })
+      .limit(10),
+  ]);
 
-  const { data: balances, error: balancesError } = await supabase
-    .from("group_balances")
-    .select("*")
-    .eq("group_id", groupId);
-
-  if (balancesError) {
-    return {
-      data: null,
-      error: balancesError,
-    };
-  }
-
-  const userIds = balances.map((b) => b.user_id!);
-
-  const { data: users, error: usersError } = await supabase
-    .from("profiles")
-    .select("*")
-    .in("id", userIds);
-
-  if (usersError) {
-    return {
-      data: null,
-      error: usersError,
-    };
-  }
-
-  const enriched = balances
-    .map((balance) => {
-      const user = users.find((u) => u.id === balance.user_id);
-      return user ? { ...balance, user } : null;
-    })
-    .filter((item) => item !== null);
-
-  return {
-    data: enriched,
-    error: null,
-  };
+  if (
+    balances.error ||
+    payments.error ||
+    balances.count !== balances.data.length
+  )
+    return null;
+  return { balances: balances.data, payments: payments.data };
 });
