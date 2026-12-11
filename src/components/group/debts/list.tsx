@@ -1,54 +1,86 @@
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@ui/table";
-import { toast } from "sonner";
-
-import type { Group } from "@/types/groups";
-
+import { getCurrentUser } from "@/actions/auth/getCurrentUser";
 import { getDebtsWithProfiles } from "@/actions/debts/getDebtsWithProfiles";
-import { settleDebts } from "@/lib/utils";
+import { getMembers } from "@/actions/groups/getMembers";
+import { formatMoney, MAX_AMOUNT, toCents } from "@/lib/money";
+import { suggestSettlements } from "@/lib/settlements";
 
-import { DebtsItem } from "./item";
+import { RecordButton } from "./record-button";
 
-interface DebtsListProps {
-  groupId: Group["id"];
-}
+export async function DebtsList({ groupId }: { groupId: string }) {
+  const [result, members, user] = await Promise.all([
+    getDebtsWithProfiles(groupId),
+    getMembers(groupId),
+    getCurrentUser(),
+  ]);
+  if (!result)
+    return (
+      <p className="px-4 py-2 text-sm">
+        Could not load house balances. Reload to try again.
+      </p>
+    );
 
-export async function DebtsList({ groupId }: DebtsListProps) {
-  const { data: balances, error } = await getDebtsWithProfiles(groupId);
-
-  if (error) {
-    toast.error("Failed to fetch debts");
-    return null;
-  }
-
-  const debts = settleDebts(balances);
+  const names = new Map(members.map(({ id, name }) => [id, name]));
+  const nameOf = (id: string) => names.get(id) ?? "Former member";
+  const debts = suggestSettlements(
+    result.balances.flatMap(({ balance, currency, user_id }) =>
+      balance && currency && user_id
+        ? [{ cents: toCents(balance), currency, id: user_id }]
+        : [],
+    ),
+  );
 
   return (
-    <Table className="mx-auto w-11/12">
-      <TableHeader>
-        <TableRow>
-          <TableHead>From</TableHead>
-          <TableHead>To</TableHead>
-          <TableHead className="text-right">Amount</TableHead>
-        </TableRow>
-      </TableHeader>
-      <TableBody>
-        {debts.length > 0 ? (
-          debts.map((debt) => <DebtsItem key={debt.id} {...debt} />)
-        ) : (
-          <TableRow>
-            <TableCell className="text-center" colSpan={3}>
-              No debts found
-            </TableCell>
-          </TableRow>
-        )}
-      </TableBody>
-    </Table>
+    <div className="mx-auto max-h-[45vh] w-full max-w-2xl space-y-5 overflow-auto px-4">
+      {debts.length ? (
+        <ul className="divide-y text-sm">
+          {debts.map(({ cents, currency, from, to }) => (
+            <li className="space-y-2 py-2" key={`${currency}-${from}-${to}`}>
+              <div className="flex justify-between gap-3">
+                <span>
+                  {nameOf(from)} owes {nameOf(to)}
+                </span>
+                <strong className="shrink-0 tabular-nums">
+                  {formatMoney(cents / 100, currency)}
+                </strong>
+              </div>
+              {user.id === from && names.has(to) && (
+                <RecordButton
+                  groupId={groupId}
+                  key={cents}
+                  payerName={nameOf(from)}
+                  payment={{
+                    amount: Math.min(cents / 100, MAX_AMOUNT),
+                    currency,
+                    recipient: to,
+                  }}
+                  recipientName={nameOf(to)}
+                />
+              )}
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="text-muted-foreground py-2 text-sm">
+          No outstanding debts.
+        </p>
+      )}
+      {result.payments.length > 0 && (
+        <section className="space-y-2">
+          <h3 className="text-sm font-semibold">Recent payments</h3>
+          <ul className="divide-y text-sm">
+            {result.payments.map((payment) => (
+              <li className="flex justify-between gap-3 py-2" key={payment.id}>
+                <span>
+                  {nameOf(payment.payer_id)} paid {nameOf(payment.receiver_id)}
+                </span>
+                <span className="shrink-0 tabular-nums">
+                  {formatMoney(payment.amount, payment.currency)}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+    </div>
   );
 }

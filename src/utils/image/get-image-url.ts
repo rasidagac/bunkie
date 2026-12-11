@@ -1,23 +1,18 @@
-import type { ExpenseCreateFormValues } from "@/types/expenses";
+import { put } from "@vercel/blob";
 
-import uploadFile from "@/actions/upload/uploadFile";
+export async function getImageUrl(image: File | undefined, groupId: string) {
+  if (!image) return null;
 
-/**
- * Handles image upload and returns the image URL or null.
- * @param image - The image data from the form
- * @param groupId - The ID of the group for file path construction
- * @returns Promise<string | null> - The URL of the uploaded image or null if no image
- */
-export async function getImageUrl(
-  image: ExpenseCreateFormValues["image"],
-  groupId: string,
-): Promise<null | string> {
-  if (!image || image.length === 0) return null;
+  const extension =
+    image.type === "image/jpeg" ? "jpg" : image.type.split("/")[1];
+  const blob = await put(
+    `receipts/${groupId}/${crypto.randomUUID()}.${extension}`,
+    image,
+    {
+      access: "public",
+      contentType: image.type,
+    },
+  );
 
-  const firstImage = image[0];
-  if (firstImage instanceof File) {
-    const blob = await uploadFile(firstImage, `${groupId}/${firstImage.name}`);
-    return blob.url;
-  }
-  return firstImage;
+  return blob.url;
 }

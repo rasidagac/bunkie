@@ -2,23 +2,19 @@
 
 import { cache } from "react";
 
+import { getCurrentUser } from "@/actions/auth/getCurrentUser";
 import { createClient } from "@/utils/supabase/server";
 
-import { getCurrentUser } from "../auth/getCurrentUser";
-
 export const getUserGroups = cache(async () => {
-  const supabase = await createClient();
   const user = await getCurrentUser();
-
+  const supabase = await createClient();
   const { data, error } = await supabase
     .from("memberships")
-    .select("groups(*)")
-    .eq("user_id", user.id);
+    .select("groups(id, name, code, created_at)")
+    .eq("user_id", user.id)
+    .order("created_at")
+    .order("id");
 
-  if (error) {
-    return { data: [], error };
-  }
-  const groups = data?.map((entry) => entry.groups) ?? [];
-
-  return { data: groups, error: null };
+  if (error) throw new Error("Could not load your houses.", { cause: error });
+  return data.flatMap(({ groups }) => (groups ? [groups] : []));
 });

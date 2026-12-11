@@ -1,49 +1,98 @@
 "use client";
 
-import { Separator } from "@ui/separator";
+import { useRouter } from "next/navigation";
+import { useRef, useState } from "react";
 import { toast } from "sonner";
 
+import type { Participant } from "@/components/expense/expense-form";
 import type { ExpenseCreateFormValues } from "@/types/expenses";
 
 import createExpense from "@/actions/expenses/createExpense";
+import { ExpenseForm } from "@/components/expense/expense-form";
 
-import { ExpenseForm } from "../expense-form";
-
-interface CreatePageProps {
+export function CreatePage({
+  groupId,
+  onCreated,
+  onSavingChange,
+  onUncertainChange,
+  participants,
+}: {
   groupId: string;
-  userId: string;
-}
+  onCreated?: () => void;
+  onSavingChange?: (saving: boolean) => void;
+  onUncertainChange?: (uncertain: boolean) => void;
+  participants: Participant[];
+}) {
+  const router = useRouter();
+  const request = useRef<{
+    id: string;
+    members: string[];
+    values: ExpenseCreateFormValues;
+  } | null>(null);
+  const [uncertain, setUncertain] = useState(false);
 
-export function CreatePage({ groupId, userId }: CreatePageProps) {
-  function onValid(data: ExpenseCreateFormValues) {
-    const createExpensePromise = createExpense(groupId, userId, data);
+  function markUncertain(next: boolean) {
+    setUncertain(next);
+    onUncertainChange?.(next);
+  }
 
-    toast.promise(createExpensePromise, {
-      error: "Failed to create expense",
-      loading: "Creating expense...",
-      success: "Expense created successfully",
+  async function save(values: ExpenseCreateFormValues) {
+    const attempt = (request.current ??= {
+      id: crypto.randomUUID(),
+      members: participants.map(({ id }) => id),
+      values,
     });
+
+    try {
+      const result = await createExpense(
+        groupId,
+        attempt.members,
+        attempt.values,
+        attempt.id,
+      );
+      if (result.status !== "created") {
+        toast.error(result.error);
+        if (result.status === "unknown") {
+          markUncertain(true);
+        } else if (result.status === "rejected" || !uncertain) {
+          request.current = null;
+          markUncertain(false);
+          if ("membershipChanged" in result && result.membershipChanged) {
+            router.refresh();
+          }
+        }
+        return;
+      }
+      request.current = null;
+      markUncertain(false);
+      toast.success("Expense created");
+      if (onCreated) {
+        onCreated();
+        router.refresh();
+      } else {
+        router.replace(`/groups/${groupId}`);
+      }
+    } catch {
+      markUncertain(true);
+      toast.error(
+        "Could not confirm the save. Retry to check the same expense.",
+      );
+    }
   }
 
   return (
-    <div className="space-y-2">
-      <h1 className="text-xl font-bold">Create Expense</h1>
-      <Separator className="w-1/3" />
-      <ExpenseForm
-        defaultValues={{
-          amount: 0,
-          currency: "TRY",
-          image: [],
-          split_type: "equal",
-          title: "",
-        }}
-        onInvalid={(data) => {
-          console.log(data);
-        }}
-        onValid={onValid}
-      />
-    </div>
+    <ExpenseForm
+      defaultValues={{
+        amount: 0,
+        currency: "TRY",
+        image: [],
+        removeReceipt: false,
+        title: "",
+      }}
+      onSavingChange={onSavingChange}
+      onValid={save}
+      participants={participants}
+      retrying={uncertain}
+    />
   );
 }
-
-export { CreatePageSkeleton } from "./skeleton";

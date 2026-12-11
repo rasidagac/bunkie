@@ -1,73 +1,57 @@
-"use client";
-
 import Image from "next/image";
-import { useRouter } from "next/navigation";
-import { useCallback } from "react";
+import Link from "next/link";
 
-import { deleteExpense } from "@/actions/expenses/deleteExpense";
-import { SwipeableList } from "@/components/swipeable-list";
+import type { ExpenseListItem } from "@/types/expenses";
 
-interface ExpensesTableProps {
-  data: ExpenseWithProfile[];
+import { ExpenseDeleteButton } from "@/components/expense/delete-button";
+import { displayReceipt } from "@/utils/image/display-receipt";
+
+export function ExpensesTable({
+  data,
+  groupId,
+}: {
+  data: ExpenseListItem[];
   groupId: string;
-}
-
-type ExpenseWithProfile = {
-  amount: string;
-  created_at: string;
-  debt: { amount: string; text: string };
-  full_name: null | string;
-  id: string;
-  image_url: null | string;
-  title: string;
-};
-
-export function ExpensesTable({ data, groupId }: ExpensesTableProps) {
-  const router = useRouter();
-
-  const handleEdit = (item: ExpenseWithProfile) => {
-    router.push(`/groups/${groupId}/expenses/${item.id}`);
-  };
-
-  const handleDelete = async (id: string) => {
-    await deleteExpense(id);
-  };
-
-  const renderItem = useCallback((expense: ExpenseWithProfile) => {
-    return (
-      <div className="grid grid-cols-12 grid-rows-1 items-center gap-2 text-xs">
-        <div className="w-min text-center">{expense.created_at}</div>
-        <div className="relative aspect-square bg-gray-200">
-          <Image
-            alt={expense.title}
-            className="p-0.5"
-            fill
-            sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
-            src={expense.image_url || "/receipt-text.svg"}
-          />
-        </div>
-        <div className="col-span-7 flex flex-col">
-          <div className="truncate font-semibold">{expense.title}</div>
-          <div className="text-muted-foreground flex items-center gap-1">
-            <span className="truncate font-semibold">{expense.full_name}</span>
-            <span className="font-semibold">paid</span>
-            <span className="font-semibold">{expense.amount}</span>
-          </div>
-        </div>
-        <div className="col-span-3 col-start-10 text-right">
-          <div>{expense.debt.text}</div>
-          <div className="truncate">{expense.debt.amount}</div>
-        </div>
-      </div>
-    );
-  }, []);
-
+}) {
   return (
-    <SwipeableList
-      data={data}
-      onDelete={handleDelete}
-      onEdit={handleEdit}
-      renderItem={renderItem}
-    />
+    <ul className="divide-y rounded-lg border">
+      {data.map((expense) => (
+        <li className="flex items-center gap-1 p-2" key={expense.id}>
+          <Link
+            className="hover:bg-muted flex min-w-0 flex-1 items-center gap-2 rounded-md p-1"
+            href={`/groups/${groupId}/expenses/${expense.id}`}
+          >
+            <Image
+              alt=""
+              className="size-9 rounded object-cover"
+              height={36}
+              src={displayReceipt(expense.image_url) || "/receipt-text.svg"}
+              width={36}
+            />
+            <div className="min-w-0 grow">
+              <p className="truncate text-sm font-semibold">{expense.title}</p>
+              <p className="text-muted-foreground text-xs">
+                {expense.payer} · {expense.created_at}
+              </p>
+            </div>
+            <div className="shrink-0 text-right text-sm tabular-nums">
+              <p>{expense.amount}</p>
+              {expense.debt && (
+                <p className="text-muted-foreground text-xs">
+                  {expense.debt.text} {expense.debt.amount}
+                </p>
+              )}
+            </div>
+          </Link>
+          {expense.canEdit && (
+            <ExpenseDeleteButton
+              groupId={groupId}
+              id={expense.id}
+              title={expense.title}
+            />
+          )}
+        </li>
+      ))}
+    </ul>
   );
 }

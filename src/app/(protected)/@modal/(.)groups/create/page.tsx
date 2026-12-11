@@ -8,27 +8,14 @@ import {
   DialogTitle,
 } from "@ui/dialog";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef } from "react";
 
-import CreateHouseForm from "@/components/features/group/create-house-form";
+import { HouseForm } from "@/components/features/group/house-form";
 
 export default function CreateHousePage() {
   const router = useRouter();
 
-  const timeoutRef = useRef<NodeJS.Timeout | null>(null);
-
-  useEffect(() => {
-    return () => {
-      if (timeoutRef.current) {
-        clearTimeout(timeoutRef.current);
-      }
-    };
-  }, []);
-
   function handleOpenChange(open: boolean) {
-    if (!open) {
-      timeoutRef.current = setTimeout(() => router.back(), 200);
-    }
+    if (!open) router.back();
   }
 
   return (
@@ -40,7 +27,7 @@ export default function CreateHousePage() {
             Create a new house to get started.
           </DialogDescription>
         </DialogHeader>
-        <CreateHouseForm />
+        <HouseForm mode="create" />
       </DialogContent>
     </Dialog>
   );
