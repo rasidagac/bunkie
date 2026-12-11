@@ -1,36 +1,31 @@
 "use client";
 
+import { DropdownMenuItem } from "@ui/dropdown-menu";
 import { LogOut } from "lucide-react";
 import { useRouter } from "next/navigation";
+import { toast } from "sonner";
 
 import { createClient } from "@/utils/supabase/client";
 
-import { DropdownMenuItem } from "../ui/dropdown-menu";
-
 export default function UserDropdownContent() {
-  const { auth } = createClient();
   const router = useRouter();
 
   async function handleSignOut() {
-    await auth.signOut();
-    router.push("/");
+    const { error } = await createClient().auth.signOut();
+    if (error) {
+      toast.error("Could not sign out.");
+      return;
+    }
+    router.replace("/");
+    router.refresh();
   }
 
   return (
-    <>
-      {/* <DropdownMenuItem asChild>
-        <Link href="/groups" className="cursor-pointer">
-          <Settings className="mr-2 h-4 w-4" />
-          Manage Account
-        </Link>
-      </DropdownMenuItem> */}
-      <DropdownMenuItem
-        className="text-destructive focus:text-destructive cursor-pointer"
-        onClick={handleSignOut}
-      >
-        <LogOut className="mr-2 h-4 w-4" />
-        <span>Sign Out</span>
-      </DropdownMenuItem>
-    </>
+    <DropdownMenuItem
+      className="text-destructive focus:text-destructive cursor-pointer"
+      onSelect={handleSignOut}
+    >
+      <LogOut /> Sign out
+    </DropdownMenuItem>
   );
 }

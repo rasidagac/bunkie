@@ -20,6 +20,7 @@ import { toast } from "sonner";
 
 import type { SignInFormValues } from "@/types/auth";
 
+import { safeGroupDestination } from "@/lib/auth-redirect";
 import { signInSchema } from "@/schema/auth";
 import { createClient } from "@/utils/supabase/client";
 
@@ -37,9 +38,8 @@ export function SignInForm() {
   });
 
   async function onValid(values: SignInFormValues) {
-    const supabase = createClient();
-
     try {
+      const supabase = createClient();
       const { data, error } = await supabase.auth.signInWithPassword({
         email: values.email,
         password: values.password,
@@ -48,13 +48,17 @@ export function SignInForm() {
       if (error) throw error;
 
       if (data.user) {
-        toast.success("Signed in successfully", {
-          onAutoClose: () => router.replace("/groups"),
-        });
+        toast.success("Signed in successfully");
+        router.replace(
+          safeGroupDestination(
+            new URLSearchParams(window.location.search).get("next"),
+          ),
+        );
+        router.refresh();
       }
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Sign in failed");
-      form.reset();
+      form.resetField("password");
     }
   }
 

@@ -27,7 +27,10 @@ export default async function UserDropdown() {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <button className="hover:bg-muted flex items-center gap-2 rounded-md transition-colors focus:outline-hidden">
+        <button
+          aria-label="Account menu"
+          className="hover:bg-muted flex items-center gap-2 rounded-md transition-colors focus:outline-hidden"
+        >
           <Avatar className="border-border h-8 w-8 border">
             <AvatarImage alt={avatarAlt} src={avatarSrc} />
             <AvatarFallback className="text-xs">

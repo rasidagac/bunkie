@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { Button } from "@ui/button";
 import Link from "next/link";
 
-import { getCurrentUser } from "@/actions/auth/getCurrentUser";
+import { getOptionalUser } from "@/actions/auth/getCurrentUser";
 import ThemeToggle from "@/components/common/theme-toggle";
 
 export default async function PublicLayout({
@@ -11,32 +11,24 @@ export default async function PublicLayout({
 }: {
   children: ReactNode;
 }) {
-  const user = await getCurrentUser();
-
-  const headerButton = {
-    href: user ? "/groups" : "/auth/login",
-    label: user ? "Dashboard" : "Login",
-  };
+  const user = await getOptionalUser();
 
   return (
     <>
-      <header className="flex h-16 items-center justify-between border-b px-4">
+      <header className="flex h-16 items-center justify-between border-b px-4 sm:px-8">
         <Link className="text-lg font-bold" href="/">
           Bunkie
         </Link>
-        <div className="flex items-center gap-4">
+        <div className="flex items-center gap-3">
           <ThemeToggle />
-          <Link href={headerButton.href}>
-            <Button className="rounded-full">{headerButton.label}</Button>
-          </Link>
+          <Button asChild variant="outline">
+            <Link href={user ? "/groups" : "/auth/login"}>
+              {user ? "My houses" : "Sign in"}
+            </Link>
+          </Button>
         </div>
       </header>
-      <main className="container grow">{children}</main>
-      <footer className="h-14 bg-gray-100 py-4 shadow-xs">
-        <p className="text-center text-sm text-gray-500">
-          &copy; {new Date().getFullYear()} Bunkie. All rights reserved.
-        </p>
-      </footer>
+      <main className="grid place-items-center px-4 py-16">{children}</main>
     </>
   );
 }
