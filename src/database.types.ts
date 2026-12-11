@@ -7,11 +7,6 @@ export type Json =
   | Json[]
 
 export type Database = {
-  // Allows to automatically instantiate createClient with right options
-  // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
-  __InternalSupabase: {
-    PostgrestVersion: "12.2.3 (519615d)"
-  }
   public: {
     Tables: {
       expense_splits: {
@@ -259,6 +254,15 @@ export type Database = {
         }
         Relationships: []
       }
+      group_currency_balances: {
+        Row: {
+          balance: number | null
+          currency: Database["public"]["Enums"]["currency_enum"] | null
+          group_id: string | null
+          user_id: string | null
+        }
+        Relationships: []
+      }
       group_transactions: {
         Row: {
           created_at: string | null
@@ -313,7 +317,30 @@ export type Database = {
       }
     }
     Functions: {
-      [_ in never]: never
+      create_equal_expense: {
+        Args: {
+          expected_members?: string[]
+          expense_amount: number
+          expense_currency: Database["public"]["Enums"]["currency_enum"]
+          expense_title: string
+          house_id: string
+          receipt_url?: string
+          request_id?: string
+        }
+        Returns: string
+      }
+      create_house: { Args: { house_name: string }; Returns: string }
+      join_house: { Args: { invite_code: string }; Returns: string }
+      record_payment: {
+        Args: {
+          house_id: string
+          payment_amount: number
+          payment_currency: Database["public"]["Enums"]["currency_enum"]
+          recipient_id: string
+          request_id?: string
+        }
+        Returns: string
+      }
     }
     Enums: {
       currency_enum: "TRY" | "USD" | "EUR"
