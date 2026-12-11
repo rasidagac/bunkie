@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 
-import { Frown, PlusCircle } from "lucide-react";
+import { PlusCircle, ReceiptText } from "lucide-react";
 import Link from "next/link";
 
 import { Button } from "@/components/ui/button";
@@ -14,8 +14,8 @@ export function NoExpense({
 }) {
   return (
     <div className="space-y-6">
-      <div className="space-y-4 rounded-lg border-2 border-dashed p-6 text-center">
-        <Frown
+      <div className="bg-card text-card-foreground space-y-4 rounded-xl border border-dashed px-4 py-8 text-center sm:py-12">
+        <ReceiptText
           aria-hidden="true"
           className="text-muted-foreground mx-auto h-10 w-10"
         />

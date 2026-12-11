@@ -41,3 +41,7 @@ Configure the deployment's `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_
 The ledger migration keeps one membership per user and house. It preserves existing invite codes and recorded expense shares. Shares are recalculated only when an eligible equal expense is edited.
 
 The app creates equal splits, with leftover cents assigned by participant ID so the preview matches the stored shares. Existing custom and percentage splits remain visible. A housemate can edit or delete expenses they paid for. Recording a payment updates the ledger after money has been sent separately.
+
+## Design system
+
+Open [the component gallery](http://localhost:3000/design-system) locally to preview Bunkie's light and dark themes. See the [design system guide](docs/design-system.md) for token and component usage.

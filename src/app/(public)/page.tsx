@@ -1,45 +1,60 @@
 import { Button } from "@ui/button";
-import { ArrowRight, House, Receipt, Users } from "lucide-react";
+import { Card, CardDescription, CardHeader, CardTitle } from "@ui/card";
+import { ArrowRight, House, ReceiptText, Wallet } from "lucide-react";
 import Link from "next/link";
 
 import { getOptionalUser } from "@/actions/auth/getCurrentUser";
 
+const features = [
+  {
+    description: "Create a house or join one with a house code.",
+    icon: House,
+    title: "My Groups",
+  },
+  {
+    description: "Add an expense and see who paid and how much.",
+    icon: ReceiptText,
+    title: "Latest Expenses",
+  },
+  {
+    description: "View your current debts in this house.",
+    icon: Wallet,
+    title: "View Debts",
+  },
+];
+
 export default async function Home() {
   const user = await getOptionalUser();
-
   return (
-    <div className="mx-auto w-full max-w-4xl">
-      <section className="bg-card space-y-6 rounded-3xl border px-6 py-12 sm:px-12 sm:py-16">
-        <House aria-hidden="true" className="text-primary size-10" />
-        <h1 className="max-w-2xl text-4xl font-bold tracking-tight sm:text-6xl">
+    <div className="mx-auto grid w-full max-w-6xl gap-8 px-4 py-10 sm:px-6 sm:py-16 lg:grid-cols-[1.15fr_1fr] lg:items-center lg:gap-12">
+      <section className="border-border bg-accent text-accent-foreground rounded-xl border px-6 py-10 sm:px-10 sm:py-16">
+        <h1 className="max-w-xl text-4xl leading-tight font-semibold tracking-tight sm:text-5xl">
           Split expenses with your housemates.
         </h1>
-        <p className="text-muted-foreground max-w-lg text-lg">
-          Track who paid for groceries, bills, and everything else you share.
-          Bunkie keeps the running balance for each house.
-        </p>
-        <Button asChild size="lg">
+        <Button asChild className="mt-7" size="lg">
           <Link href={user ? "/groups" : "/auth/sign-up"}>
-            {user ? "Open my houses" : "Create an account"} <ArrowRight />
+            {user ? "Open my houses" : "Create an account"}{" "}
+            <ArrowRight aria-hidden="true" />
           </Link>
         </Button>
       </section>
-      <div className="mt-4 grid gap-4 sm:grid-cols-2">
-        <section className="rounded-2xl border p-5">
-          <Users aria-hidden="true" className="text-primary mb-2 size-5" />
-          <h2 className="font-semibold">Bring your house together</h2>
-          <p className="text-muted-foreground mt-1 text-sm">
-            Create a house and share its invite code with your housemates.
-          </p>
-        </section>
-        <section className="rounded-2xl border p-5">
-          <Receipt aria-hidden="true" className="text-primary mb-2 size-5" />
-          <h2 className="font-semibold">Keep a record of what you paid</h2>
-          <p className="text-muted-foreground mt-1 text-sm">
-            Preview everyone’s share and record payments as you settle up.
-          </p>
-        </section>
-      </div>
+      <ul className="grid gap-3">
+        {features.map(({ description, icon: Icon, title }) => (
+          <li key={title}>
+            <Card>
+              <CardHeader className="flex-row items-start gap-4 space-y-0 p-4 sm:p-5">
+                <div className="bg-muted text-foreground grid size-10 shrink-0 place-items-center rounded-lg">
+                  <Icon aria-hidden="true" className="size-5" />
+                </div>
+                <div className="space-y-1.5">
+                  <CardTitle className="leading-snug">{title}</CardTitle>
+                  <CardDescription>{description}</CardDescription>
+                </div>
+              </CardHeader>
+            </Card>
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }
