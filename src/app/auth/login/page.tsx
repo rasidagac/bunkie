@@ -13,7 +13,9 @@ export default function LoginPage() {
     <Card className="w-full md:w-sm">
       <CardHeader>
         <CardTitle>Sign In</CardTitle>
-        <CardDescription>Login with your Github account</CardDescription>
+        <CardDescription>
+          Sign in with your email or GitHub account.
+        </CardDescription>
       </CardHeader>
       <CardContent>
         <SignInForm />

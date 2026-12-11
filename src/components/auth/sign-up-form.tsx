@@ -14,6 +14,7 @@ import { Input } from "@ui/input";
 import { Loader2 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 
@@ -24,6 +25,7 @@ import { createClient } from "@/utils/supabase/client";
 
 export function SignUpForm() {
   const router = useRouter();
+  const [confirmationEmail, setConfirmationEmail] = useState<string>();
 
   const form = useForm<SignUpFormValues>({
     defaultValues: {
@@ -35,31 +37,36 @@ export function SignUpForm() {
   });
 
   async function onValid(values: SignUpFormValues) {
-    const supabase = createClient();
-
     try {
+      const supabase = createClient();
       const { data, error } = await supabase.auth.signUp({
         email: values.email,
+        options: { emailRedirectTo: `${window.location.origin}/auth/callback` },
         password: values.password,
       });
 
       if (error) {
         throw error;
       }
-      await new Promise((resolve) => {
-        if (data.user) {
-          toast.success("Signed up successfully", {
-            onAutoClose: () => {
-              resolve(true);
-            },
-          });
-          router.replace("/groups");
-        }
-        resolve(false);
-      });
+      if (data.session) {
+        toast.success("Account created");
+        router.replace("/groups");
+        router.refresh();
+      } else {
+        setConfirmationEmail(values.email);
+      }
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Sign up failed");
     }
+  }
+
+  if (confirmationEmail) {
+    return (
+      <p role="status">
+        Check {confirmationEmail} for a confirmation link to finish creating
+        your account.
+      </p>
+    );
   }
 
   return (

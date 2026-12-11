@@ -10,6 +10,7 @@ import { Loader2 } from "lucide-react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 
+import { safeGroupDestination } from "@/lib/auth-redirect";
 import { createClient } from "@/utils/supabase/client";
 
 interface OAuthButtonProps extends ButtonProps {
@@ -27,12 +28,14 @@ export function OAuthButton({
   const form = useForm();
 
   async function onValid() {
-    const supabase = createClient();
-
     try {
+      const supabase = createClient();
+      const requested = new URLSearchParams(window.location.search).get("next");
+      const target = new URL("/auth/callback", window.location.origin);
+      target.searchParams.set("next", safeGroupDestination(requested));
       const { error } = await supabase.auth.signInWithOAuth({
         options: {
-          redirectTo: `${window.location.origin}/auth/callback?next=/groups`,
+          redirectTo: target.href,
         },
         provider,
       });
@@ -47,8 +50,7 @@ export function OAuthButton({
     }
   }
 
-  const isLoading =
-    form.formState.isSubmitting || form.formState.isSubmitSuccessful;
+  const isLoading = form.formState.isSubmitting;
 
   return (
     <Form {...form}>
